@@ -92,6 +92,14 @@ overwrite-ctf/
 └── src/                            (최종 OVA 안에 실제로 들어있던 소스 — 7-Zip으로 추출해 확인)
     ├── hospital/                   (80번 홈페이지, 정적 HTML)
     ├── dangjik/                    (8080 당직실 게시판 PHP 전체, robots.txt, 백업 파일)
+    ├── game/                       (체크포인트 입력 → 비하인드 스토리 공개 웹게임 UI)
+    │   ├── index.html, data.js
+    │   └── img/
+    │       ├── background/        (게임 배경·연출 이미지 6종)
+    │       ├── draft/              (캐릭터 초안 4종)
+    │       └── individual/        (인물 개별 이미지 3종)
+    ├── home/                       (user.txt, handover.txt)
+    ├── root/root.txt
     ├── etc/knockd.conf             (실제 노크 포트 설정)
     └── var-backups/config.php.bak  (director 평문 자격증명)
 ```
