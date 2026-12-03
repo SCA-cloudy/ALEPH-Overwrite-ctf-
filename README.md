@@ -90,8 +90,9 @@ overwrite-ctf/
 ├── images/
 │   └── poster.png
 └── src/                            (최종 OVA 안에 실제로 들어있던 소스 — 7-Zip으로 추출해 확인)
-    ├── hospital/                   (80번 홈페이지, 정적 HTML)
-    ├── dangjik/                    (8080 당직실 게시판 PHP 전체, robots.txt, 백업 파일)
+    ├── hospital/                   (80번 홈페이지 - HTML, style.css, 사진 5장)
+    ├── dangjik/                    (8080 당직실 게시판 PHP 전체, style.css, robots.txt, 백업 파일)
+    │   └── uploads/                (확장자 필터 우회(.phtml) 업로드 취약점의 실제 결과물 - 정상 파일 4개 + .phtml 업로드 4개)
     ├── game/                       (체크포인트 입력 → 비하인드 스토리 공개 웹게임 UI)
     │   ├── index.html, data.js
     │   └── img/
