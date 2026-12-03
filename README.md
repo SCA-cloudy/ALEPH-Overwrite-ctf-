@@ -95,15 +95,28 @@ overwrite-ctf/
     │   └── uploads/                (확장자 필터 우회(.phtml) 업로드 취약점의 실제 결과물 - 정상 파일 4개 + .phtml 업로드 4개)
     ├── game/                       (체크포인트 입력 → 비하인드 스토리 공개 웹게임 UI)
     │   ├── index.html, data.js
+    │   ├── cast.jpg, start-room.jpg, victim.png
     │   └── img/
     │       ├── background/        (게임 배경·연출 이미지 6종)
     │       ├── draft/              (캐릭터 초안 4종)
     │       └── individual/        (인물 개별 이미지 3종)
-    ├── home/                       (user.txt, handover.txt)
-    ├── root/root.txt
-    ├── etc/knockd.conf             (실제 노크 포트 설정)
+    ├── home/
+    │   ├── dangjik/user.txt        (User 플래그)
+    │   └── director/
+    │       ├── handover.txt        (3인 분할 안내)
+    │       ├── .X-Key-Token        (로컬 서비스 토큰 — 조각 3 경로)
+    │       └── vault/
+    │           ├── archive.zip     (암호 zip — 샤미어 조각 1)
+    │           └── recapprove      (ELF 바이너리 — 샤미어 조각 2)
+    ├── root/root.txt               (Root 플래그)
+    ├── etc/
+    │   ├── knockd.conf             (실제 노크 포트 설정)
+    │   └── keysvc/keysvc.conf      (로컬 전용 서비스 설정)
+    ├── var-lib-dangjik/board.db    (게시판 실제 DB — 게시글 25개, 계정 3개)
     └── var-backups/config.php.bak  (director 평문 자격증명)
 ```
+
+> `var/lib/dangjik/uploads.img`(256MB, 업로드 디렉터리용 파일시스템 이미지)는 GitHub 파일 용량 제한(100MB)으로 포함하지 않았습니다. 내용물은 `src/dangjik/uploads/`에 그대로 들어 있습니다.
 
 ## 출처
 
@@ -117,12 +130,3 @@ overwrite-ctf/
 - 이 작품은 허구이며, 의료사고와 상실을 다룹니다.
 - 네트워크는 Host-only로 구성되어 외부 인터넷이나 다른 참가자에게 먼저 나가는 경로가 없습니다.
 - 공격은 네트워크 공격만 허용되며, 서비스 거부(DoS) 공격은 금지됩니다.
-
----
-
-### TODO (레포 생성/공개 전 확인)
-
-- [x] 노크 시퀀스·비번 함정·플래그 등 실제 OVA 값 대조 완료 → `docs/05-실제값-대조.md` 참고
-- [x] OVA는 배포하지 않고 개인 보관, 레포는 기록용으로만 사용
-- [x] 라이선스: 별도 LICENSE 파일 없이, 위 "출처" 표기로 대체
-- [x] `src/` 실제 소스코드 공개 확정
