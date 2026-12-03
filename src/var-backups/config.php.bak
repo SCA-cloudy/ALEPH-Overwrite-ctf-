@@ -1,0 +1,6 @@
+<?php
+// DJ-Board 설정 백업 (전산실) — 배포 전 삭제할 것
+$db_host = 'localhost';
+$db_name = 'dangjik';
+$db_user = 'director';
+$db_pass = 'ja9b0NoJgIuUxobp';

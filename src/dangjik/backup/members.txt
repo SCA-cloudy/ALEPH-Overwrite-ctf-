@@ -1,0 +1,12 @@
+[회원 비밀번호 백업 — 전산실]   (2026-02 기준)
+※ 비밀번호 백업은 2026-02 활성 계정 기준. 이후 변경/초기화된 계정은 값이 다를 수 있음.
+
+guest_student (실습생)   : Z3Vlc3Rfc3R1ZGVudA==
+dy.lee   (외과 R2)       : RG95dW4hMDQyNg==
+surg.r4  (외과 R4)       : U3VyZzRAamluNzc=
+
+[기타 등록 회원 — 비밀번호 백업 제외]
+jh.kang  (마취통증 R3)
+mj.seo   (내과 R2)
+hs.park  (응급의학 R1)
+ys.lim   (정형외과 R4)

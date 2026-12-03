@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Overwrite</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{font-family:'Noto Sans KR',sans-serif;}
+  body{background:#0c0a08;color:#e8e2d6;overflow-x:hidden;}
+
+  /* ===== 화면 전환 ===== */
+  .screen{display:none;}
+  .screen.active{display:block;}
+  #scr-start.active,#scr-characters.active,#scr-prologue.active,#scr-report.active{display:flex;}
+
+  /* 공용 네비 버튼 */
+  .back-link{position:fixed;top:18px;left:20px;z-index:30;font-size:14px;font-weight:500;color:#ddd5c6;
+    text-decoration:none;cursor:pointer;background:rgba(20,18,16,0.7);border:1px solid rgba(255,255,255,0.16);
+    padding:8px 15px;border-radius:4px;transition:background .2s ease;}
+  .back-link:hover{background:rgba(50,44,38,0.9);}
+  .flow-nav{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+  .flow-btn{font-family:'Noto Sans KR',sans-serif;font-size:15px;font-weight:500;color:#1a1715;background:#c8c2b4;
+    border:none;padding:11px 22px;border-radius:4px;cursor:pointer;transition:transform .15s ease,background .2s ease;}
+  .flow-btn:hover{background:#e4ddcc;transform:translateY(-2px);}
+  .flow-btn.ghost{background:rgba(20,18,16,.6);color:#ddd5c6;border:1px solid rgba(255,255,255,.18);}
+  .flow-btn.ghost:hover{background:rgba(50,44,38,.85);}
+
+  @keyframes fadeIn{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:none;}}
+  @keyframes lineIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+
+  /* ============================================================ 1) 시작 (index) */
+  #scr-start{min-height:100vh;align-items:center;justify-content:center;position:relative;overflow:hidden;padding:24px;
+    background:#0c0a08 url("img/background/start.png") center/cover no-repeat fixed;}
+  #scr-start::after{content:"";position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at center,rgba(0,0,0,0) 35%,rgba(0,0,0,.65) 100%);}
+  #scr-start .card-stage{position:relative;z-index:1;width:min(880px,94vw);animation:fadeIn 1s ease both;}
+  #scr-start .card-stage img{width:100%;display:block;filter:drop-shadow(0 30px 60px rgba(0,0,0,.7));}
+  #scr-start .start-actions{position:absolute;top:72%;left:50%;transform:translateX(-50%);display:flex;
+    gap:clamp(8px,1.3vw,13px);white-space:nowrap;}
+  #scr-start .worn-btn{font-family:'Noto Sans KR',sans-serif;font-size:clamp(10px,1.3vw,13px);font-weight:500;
+    color:#1a1715;background:#c8c2b4;border:none;padding:clamp(5px,1vw,9px) clamp(10px,1.7vw,18px);border-radius:4px;
+    cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.5);transition:transform .15s ease,background .2s ease,box-shadow .2s ease;}
+  #scr-start .worn-btn:hover{background:#e4ddcc;transform:translateY(-2px);box-shadow:0 10px 22px rgba(0,0,0,.6);}
+  #scr-start .worn-btn:active{transform:translateY(0);}
+  #scr-start .worn-btn.alt{background:rgba(28,24,20,.72);color:#e8e2d6;border:1px solid rgba(240,217,160,.45);}
+  #scr-start .worn-btn.alt:hover{background:rgba(50,42,32,.85);}
+
+  /* ============================================================ 2) 인물 소개 (characters) */
+  #scr-characters{min-height:100vh;flex-direction:column;align-items:center;justify-content:safe center;gap:22px;
+    position:relative;overflow-y:auto;padding:28px;
+    background:#15130f url("img/background/characters.png") center/cover no-repeat fixed;}
+  #scr-characters::after{content:"";position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at center,rgba(0,0,0,0) 40%,rgba(0,0,0,.7) 100%);}
+  #scr-characters .page-title{position:relative;z-index:2;font-family:'Nanum Pen Script',cursive;font-size:56px;
+    line-height:1;color:#f4efe6;text-shadow:0 3px 14px rgba(0,0,0,.8);text-align:center;}
+  #scr-characters .page-title small{display:block;font-family:'Noto Sans KR',sans-serif;font-size:13px;letter-spacing:4px;
+    font-weight:700;color:#b7a98f;margin-top:4px;}
+  #scr-characters .viewer{position:relative;z-index:2;width:min(1100px,94vw);aspect-ratio:1678/937;
+    border-radius:8px;overflow:hidden;box-shadow:0 30px 70px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.08);background:#000;}
+  #scr-characters .slide{position:absolute;inset:0;opacity:0;transition:opacity .45s ease;}
+  #scr-characters .slide img{width:100%;height:100%;object-fit:cover;display:block;}
+  #scr-characters .slide.active{opacity:1;}
+  #scr-characters .nav{position:absolute;top:50%;transform:translateY(-50%);width:52px;height:52px;border:none;
+    border-radius:50%;background:rgba(20,18,16,.6);color:#f0ebe0;font-size:26px;cursor:pointer;display:flex;
+    align-items:center;justify-content:center;transition:background .2s ease,transform .15s ease;backdrop-filter:blur(2px);}
+  #scr-characters .nav:hover{background:rgba(40,36,32,.85);}
+  #scr-characters .nav:active{transform:translateY(-50%) scale(.92);}
+  #scr-characters .nav.prev{left:14px;} #scr-characters .nav.next{right:14px;}
+  #scr-characters .tabs{position:relative;z-index:2;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+  #scr-characters .tab{font-size:15px;font-weight:500;color:#ddd5c6;background:rgba(20,18,16,.55);
+    border:1px solid rgba(255,255,255,.14);padding:9px 18px;border-radius:4px;cursor:pointer;transition:all .2s ease;}
+  #scr-characters .tab:hover{background:rgba(50,44,38,.8);}
+  #scr-characters .tab.active{background:#c8c2b4;color:#1a1715;border-color:#c8c2b4;font-weight:700;}
+  #scr-characters .flow-nav{position:relative;z-index:2;}
+  @media (max-width:640px){
+    #scr-characters .page-title{font-size:40px;}
+    #scr-characters .nav{width:42px;height:42px;font-size:22px;}
+    #scr-characters .tab{font-size:13px;padding:8px 12px;}
+  }
+
+  /* ============================================================ 3) 프롤로그 (prologue) */
+  #scr-prologue{min-height:100vh;align-items:center;justify-content:center;position:relative;overflow:hidden;padding:28px;
+    background:#15130f url("img/background/prologue.png") center/cover no-repeat fixed;}
+  #scr-prologue::after{content:"";position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at center,rgba(0,0,0,0) 35%,rgba(0,0,0,.7) 100%);}
+  #scr-prologue .narration{position:relative;z-index:2;width:min(900px,94vw);
+    background:linear-gradient(135deg,rgba(26,24,22,0.95),rgba(14,13,12,0.97));border-radius:8px;padding:44px 52px 40px;
+    box-shadow:0 30px 70px rgba(0,0,0,0.8),inset 0 0 60px rgba(0,0,0,0.55);animation:fadeIn .8s ease both;}
+  #scr-prologue .narration::before,#scr-prologue .narration::after{content:"";position:absolute;width:120px;height:30px;
+    background:rgba(214,205,180,0.28);box-shadow:0 2px 6px rgba(0,0,0,0.4);}
+  #scr-prologue .narration::before{top:-14px;left:48px;transform:rotate(-5deg);}
+  #scr-prologue .narration::after{top:-12px;right:60px;transform:rotate(4deg);}
+  #scr-prologue .head{display:flex;align-items:center;gap:12px;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,0.12);}
+  #scr-prologue .dot{width:14px;height:14px;background:#c0564e;border-radius:2px;flex:none;}
+  #scr-prologue .chapter{font-size:14px;letter-spacing:3px;font-weight:700;color:#b7a98f;}
+  #scr-prologue .textbox{margin-top:26px;min-height:150px;border:1px solid rgba(255,255,255,0.14);padding:26px 28px;
+    border-radius:4px;background:rgba(255,255,255,0.02);font-size:19px;line-height:1.9;color:#e6e0d4;}
+  #scr-prologue .textbox .line{opacity:0;animation:lineIn .6s ease forwards;}
+  #scr-prologue .footer{display:flex;justify-content:space-between;align-items:center;margin-top:26px;gap:12px;flex-wrap:wrap;}
+  #scr-prologue .progress{font-size:13px;letter-spacing:2px;color:#8c857a;}
+  #scr-prologue .controls{display:flex;gap:12px;}
+  #scr-prologue .btn{font-family:'Noto Sans KR',sans-serif;font-size:15px;font-weight:500;color:#1a1715;background:#c8c2b4;
+    border:none;padding:12px 24px;border-radius:4px;cursor:pointer;transition:transform .15s ease,background .2s ease;}
+  #scr-prologue .btn:hover{background:#e4ddcc;transform:translateY(-2px);}
+  #scr-prologue .btn.ghost{background:rgba(20,18,16,0.5);color:#ddd5c6;border:1px solid rgba(255,255,255,0.16);}
+  #scr-prologue .btn.ghost:hover{background:rgba(50,44,38,0.8);}
+  #scr-prologue .btn:disabled{opacity:.35;cursor:default;transform:none;}
+  @media (max-width:560px){ #scr-prologue .narration{padding:36px 24px 30px;} #scr-prologue .textbox{font-size:17px;} }
+
+  /* ============================================================ 4) 서류 모순 찾기 (finddiff) */
+  #scr-finddiff{min-height:100vh;position:relative;padding:70px 24px 48px;
+    background:#16120d url("img/background/find-differences.png") center top/cover no-repeat fixed;}
+  #scr-finddiff::before{content:"";position:fixed;inset:0;background:rgba(6,5,3,0.78);pointer-events:none;z-index:0;}
+  #scr-finddiff .wrap{position:relative;z-index:1;max-width:1280px;margin:0 auto;}
+  #scr-finddiff .head{text-align:center;margin-bottom:22px;}
+  #scr-finddiff .head h1{font-family:'Nanum Pen Script',cursive;font-size:52px;color:#f4efe6;text-shadow:0 3px 14px rgba(0,0,0,.8);}
+  #scr-finddiff .head .cap{font-size:13px;letter-spacing:4px;color:#b7a98f;font-weight:700;}
+  #scr-finddiff .head p{margin-top:10px;color:#d8d0c0;font-size:15px;}
+  #scr-finddiff .head b{color:#f0d9a0;}
+  #scr-finddiff .compare{display:grid;grid-template-columns:220px 1fr 1fr;gap:20px;align-items:start;}
+  #scr-finddiff .victim{display:flex;flex-direction:column;gap:12px;}
+  #scr-finddiff .polaroid{background:#efe9db;padding:12px 12px 36px;border-radius:2px;box-shadow:0 14px 34px rgba(0,0,0,.6);
+    transform:rotate(-2deg);position:relative;}
+  #scr-finddiff .polaroid img{width:100%;display:block;filter:grayscale(.25) contrast(1.05);}
+  #scr-finddiff .polaroid .cap{position:absolute;bottom:9px;left:0;right:0;text-align:center;color:#2a2318;font-size:15px;}
+  #scr-finddiff .pin{position:absolute;top:-10px;left:50%;width:16px;height:16px;margin-left:-8px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#e05b53,#8c241f);box-shadow:0 2px 5px rgba(0,0,0,.5);}
+  #scr-finddiff .evi-note{background:rgba(18,15,11,.95);border-left:2px solid rgba(240,217,160,.6);padding:10px 12px;
+    font-size:13px;line-height:1.6;color:#e8e1d3;border-radius:3px;}
+  #scr-finddiff .col{position:relative;}
+  #scr-finddiff .col-head{font-weight:700;color:#f0e8d6;margin-bottom:8px;font-size:15px;}
+  #scr-finddiff .col-head .no{color:#c0564e;margin-right:4px;}
+  #scr-finddiff .col-head .sub{color:#a99;font-size:12px;font-weight:500;}
+  #scr-finddiff .paper{background:linear-gradient(150deg,#efe4c6,#e1d3ac);color:#2a2318;border-radius:3px;padding:22px 24px;
+    box-shadow:0 16px 40px rgba(0,0,0,.6);font-size:14px;line-height:1.6;}
+  #scr-finddiff .paper.mono{font-family:'Noto Sans KR',monospace;}
+  #scr-finddiff .paper h3{font-size:15px;color:#2a2318;border-bottom:1px solid rgba(60,45,20,.4);padding-bottom:8px;margin-bottom:12px;}
+  #scr-finddiff .paper h4{font-size:13px;margin:12px 0 4px;color:#5a4a30;}
+  #scr-finddiff .paper .stamp,#scr-finddiff .paper .doc-tag{float:right;font-size:11px;border:1px solid #9a7b3a;color:#8a6a2a;
+    padding:2px 8px;border-radius:3px;transform:rotate(3deg);letter-spacing:1px;}
+  #scr-finddiff table.doc{width:100%;border-collapse:collapse;margin:4px 0;}
+  #scr-finddiff table.doc td,#scr-finddiff table.doc th{padding:5px 8px;border:1px solid rgba(90,70,30,.3);vertical-align:top;}
+  #scr-finddiff table.doc td:first-child{width:34%;color:#5a4a30;background:rgba(120,90,40,.08);font-size:13px;}
+  #scr-finddiff table.ledger th{background:rgba(120,90,40,.12);color:#5a4a30;font-weight:700;text-align:left;}
+  #scr-finddiff .paper .meta{font-size:12px;color:#7a6a48;margin-top:8px;}
+  #scr-finddiff .paper .quote{font-style:italic;color:#6a4a2a;}
+  #scr-finddiff .annot{margin-top:12px;font-size:12px;color:#8a3a30;border-top:1px dashed rgba(138,58,48,.4);padding-top:8px;}
+  #scr-finddiff .bar{display:inline-block;min-width:80px;height:12px;background:#2a2318;border-radius:2px;vertical-align:middle;}
+  #scr-finddiff .mark{cursor:pointer;border-radius:3px;padding:0 2px;transition:background .15s ease,box-shadow .15s ease;}
+  #scr-finddiff .mark:hover{background:rgba(192,86,78,.18);box-shadow:0 0 0 1px rgba(192,86,78,.4);}
+  #scr-finddiff .mark.sel{background:rgba(192,86,78,.33);box-shadow:0 0 0 2px #c0564e;}
+  #scr-finddiff .pick{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px;}
+  #scr-finddiff .slot-cell .slot-lab{font-size:12px;color:#b7a98f;font-weight:700;margin-bottom:6px;}
+  #scr-finddiff .slot{min-height:46px;display:flex;align-items:center;padding:10px 14px;background:rgba(12,10,7,0.95);
+    border:1px dashed rgba(255,255,255,.3);border-radius:4px;color:#bfb8aa;font-size:14px;}
+  #scr-finddiff .slot.full{color:#f8f1e3;border-style:solid;border-color:rgba(240,217,160,.65);background:rgba(42,35,25,.97);cursor:pointer;}
+  #scr-finddiff .actions{text-align:center;margin-top:20px;}
+  #scr-finddiff .btn{font-family:'Noto Sans KR',sans-serif;font-size:15px;font-weight:500;color:#1a1715;background:#c8c2b4;
+    border:none;padding:13px 28px;border-radius:4px;cursor:pointer;transition:transform .15s ease,background .2s ease;}
+  #scr-finddiff .btn:hover:not(:disabled){background:#e4ddcc;transform:translateY(-2px);}
+  #scr-finddiff .btn:disabled{opacity:.4;cursor:default;}
+  #scr-finddiff .msg{margin:18px auto 0;max-width:720px;padding:16px 20px;border-radius:5px;font-size:15px;line-height:1.7;display:none;}
+  #scr-finddiff .msg.show{display:block;}
+  #scr-finddiff .msg.ok{background:rgba(26,48,26,.9);border:1px solid rgba(120,200,120,.5);color:#e6f3e6;}
+  #scr-finddiff .msg.bad{background:rgba(52,28,28,.9);border:1px solid rgba(200,120,120,.5);color:#f6e4e4;}
+  #scr-finddiff .msg .clue{margin-top:10px;padding-top:10px;border-top:1px dashed rgba(255,255,255,.25);color:#f0d9a0;}
+  @media (max-width:900px){
+    #scr-finddiff .compare{grid-template-columns:1fr;}
+    #scr-finddiff .victim{flex-direction:row;}
+    #scr-finddiff .polaroid{max-width:180px;}
+    #scr-finddiff .pick{grid-template-columns:1fr;}
+  }
+
+  /* ============================================================ 5) 익명 우편 (report) */
+  #scr-report{min-height:100vh;flex-direction:column;align-items:center;justify-content:center;gap:24px;
+    position:relative;overflow:hidden;padding:28px;
+    background:#120f0c url("img/background/report.png") center/cover no-repeat fixed;}
+  #scr-report::after{content:"";position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at center,rgba(0,0,0,0) 35%,rgba(0,0,0,0.72) 100%);}
+  #scr-report .page-title{position:relative;z-index:2;font-family:'Nanum Pen Script',cursive;font-size:54px;line-height:1;
+    color:#f4efe6;text-shadow:0 3px 14px rgba(0,0,0,0.8);text-align:center;}
+  #scr-report .page-title small{display:block;font-family:'Noto Sans KR',sans-serif;font-size:13px;letter-spacing:4px;
+    font-weight:700;color:#b7a98f;margin-top:4px;}
+  #scr-report .envelope{position:relative;z-index:2;width:min(460px,82vw);cursor:pointer;border:none;background:none;padding:0;
+    filter:drop-shadow(0 22px 40px rgba(0,0,0,0.7));animation:float 4s ease-in-out infinite;transition:transform .2s ease,filter .2s ease;}
+  #scr-report .envelope img{width:100%;display:block;}
+  #scr-report .envelope:hover{transform:translateY(-6px) scale(1.02);filter:drop-shadow(0 28px 50px rgba(0,0,0,0.8));}
+  #scr-report .envelope:active{transform:scale(0.99);}
+  #scr-report .hint{position:relative;z-index:2;font-size:15px;color:#cabfa8;letter-spacing:1px;animation:pulse 2.2s ease-in-out infinite;}
+  #scr-report .overlay{position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;
+    background:rgba(5,4,3,0.82);padding:40px 20px;backdrop-filter:blur(3px);}
+  #scr-report .overlay.open{display:flex;animation:fade .3s ease;}
+  #scr-report .letter{position:relative;width:min(1000px,96vw);animation:pop .4s cubic-bezier(.2,.9,.3,1.2);}
+  #scr-report .letter img{width:100%;display:block;filter:drop-shadow(0 30px 60px rgba(0,0,0,0.8));}
+  #scr-report .letter-salutation{position:absolute;left:11%;right:11%;top:16%;height:21%;display:flex;align-items:center;
+    color:#e9e2d2;font-size:clamp(15px,2.1vw,26px);font-weight:500;letter-spacing:1px;text-shadow:0 1px 3px rgba(0,0,0,0.5);}
+  #scr-report .letter-body{position:absolute;left:12%;right:12.5%;top:42%;bottom:15%;overflow:auto;color:#2a2318;
+    font-size:clamp(10.5px,1.5vw,16px);line-height:1.75;white-space:pre-line;text-align:justify;}
+  #scr-report .close-btn{position:absolute;top:-18px;right:-14px;width:42px;height:42px;border-radius:50%;border:none;cursor:pointer;z-index:5;
+    background:#c8c2b4;color:#1a1715;font-size:22px;font-weight:700;box-shadow:0 6px 16px rgba(0,0,0,0.6);transition:transform .15s ease,background .2s ease;}
+  #scr-report .close-btn:hover{background:#e4ddcc;transform:scale(1.08);}
+  @keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-8px);}}
+  @keyframes pulse{0%,100%{opacity:.55;}50%{opacity:1;}}
+  @keyframes fade{from{opacity:0;}to{opacity:1;}}
+  @keyframes pop{from{opacity:0;transform:scale(.9) translateY(10px);}to{opacity:1;transform:none;}}
+  @media (max-width:560px){ #scr-report .page-title{font-size:40px;} }
+
+  /* ============================================================ 6) 사건 기록철 (gamemain) */
+  #scr-gamemain{min-height:100vh;position:relative;padding:16px;
+    background:#16120d url("img/background/game-main.png") center top/cover no-repeat fixed;}
+  #scr-gamemain::before{content:"";position:fixed;inset:0;background:rgba(6,5,3,0.78);pointer-events:none;z-index:0;}
+  #scr-gamemain .shell{position:relative;z-index:1;max-width:1360px;margin:0 auto;}
+  #scr-gamemain .top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:rgba(13,11,8,0.98);
+    border:1px solid rgba(255,255,255,.14);padding:12px 18px;border-radius:6px;margin:40px 0 16px;}
+  #scr-gamemain .top h2{font-family:'Nanum Pen Script',cursive;font-size:30px;color:#f4efe6;flex:none;}
+  #scr-gamemain .progress{display:flex;gap:6px;margin-left:auto;}
+  #scr-gamemain .progress i{width:34px;height:10px;border-radius:3px;background:rgba(255,255,255,.14);}
+  #scr-gamemain .progress i.on{background:#c0564e;box-shadow:0 0 8px rgba(192,86,78,.6);}
+  #scr-gamemain .grid{display:grid;grid-template-columns:260px 1fr 300px;gap:16px;align-items:start;}
+  #scr-gamemain .panel{background:rgba(13,11,8,0.98);border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:16px;}
+  #scr-gamemain .panel h3{font-size:14px;letter-spacing:1px;color:#f0e8d6;margin-bottom:12px;border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:8px;}
+  #scr-gamemain .binder .chap{font-size:11px;letter-spacing:2px;color:#9a8f78;margin:12px 0 4px;}
+  #scr-gamemain .file{display:block;width:100%;text-align:left;background:rgba(38,32,24,.85);border:1px solid rgba(255,255,255,.12);
+    color:#e4ddce;padding:9px 12px;border-radius:4px;margin-bottom:6px;cursor:pointer;font-size:13px;transition:background .15s ease;}
+  #scr-gamemain .file:hover{background:rgba(64,54,40,.95);}
+  #scr-gamemain .file.active{background:#c8c2b4;color:#1a1715;border-color:#c8c2b4;font-weight:700;}
+  #scr-gamemain .file.sealed{opacity:.5;cursor:default;font-family:monospace;letter-spacing:2px;}
+  #scr-gamemain .mid{min-height:320px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:rgba(200,194,180,.4) rgba(0,0,0,.25);}
+  #scr-gamemain .mid::-webkit-scrollbar{width:10px;}
+  #scr-gamemain .mid::-webkit-scrollbar-track{background:rgba(0,0,0,.25);border-radius:5px;}
+  #scr-gamemain .mid::-webkit-scrollbar-thumb{background:rgba(200,194,180,.35);border-radius:5px;}
+  #scr-gamemain .mid::-webkit-scrollbar-thumb:hover{background:rgba(200,194,180,.55);}
+  #scr-gamemain .story h3{font-size:17px;color:#f0e8d6;margin-bottom:10px;}
+  #scr-gamemain .story p{line-height:1.8;margin-bottom:12px;color:#e2dccd;}
+  #scr-gamemain .story i{color:#cbbf9f;} #scr-gamemain .story b{color:#f0d9a0;}
+  #scr-gamemain .story ul{margin:10px 0 12px 20px;} #scr-gamemain .story li{margin-bottom:8px;line-height:1.7;color:#d8d0c0;}
+  #scr-gamemain .story .meta-strike{color:#8a8172;}
+  #scr-gamemain .hospital-link{display:inline-block;margin-top:6px;background:#7a2420;color:#f4e8e0;padding:9px 16px;border-radius:4px;text-decoration:none;font-size:14px;}
+  #scr-gamemain .hospital-link:hover{background:#95302a;}
+  #scr-gamemain .doc-frame .doc-frame-tab{font-size:12px;color:#b7a98f;margin-bottom:8px;letter-spacing:1px;}
+  #scr-gamemain .paper{background:linear-gradient(150deg,#efe4c6,#e1d3ac);color:#2a2318;border-radius:3px;padding:22px 24px;box-shadow:0 14px 34px rgba(0,0,0,.5);font-size:14px;line-height:1.6;}
+  #scr-gamemain .paper h3{font-size:15px;color:#2a2318;border-bottom:1px solid rgba(60,45,20,.4);padding-bottom:8px;margin-bottom:12px;}
+  #scr-gamemain .paper h4{font-size:13px;margin:12px 0 4px;color:#5a4a30;}
+  #scr-gamemain .paper .stamp,#scr-gamemain .paper .doc-tag{float:right;font-size:11px;border:1px solid #9a7b3a;color:#8a6a2a;padding:2px 8px;border-radius:3px;}
+  #scr-gamemain .paper .stamp.filed{color:#3a6a3a;border-color:#3a6a3a;}
+  #scr-gamemain table.doc{width:100%;border-collapse:collapse;margin:4px 0;}
+  #scr-gamemain table.doc td,#scr-gamemain table.doc th{padding:5px 8px;border:1px solid rgba(90,70,30,.3);vertical-align:top;}
+  #scr-gamemain table.doc td:first-child{width:30%;color:#5a4a30;background:rgba(120,90,40,.08);}
+  #scr-gamemain table.ledger th{background:rgba(120,90,40,.12);color:#5a4a30;text-align:left;}
+  #scr-gamemain .paper .meta{font-size:12px;color:#7a6a48;margin-top:8px;}
+  #scr-gamemain .paper .quote{font-style:italic;color:#6a4a2a;}
+  #scr-gamemain .annot{margin-top:12px;font-size:12px;color:#8a3a30;border-top:1px dashed rgba(138,58,48,.4);padding-top:8px;}
+  #scr-gamemain .bar{display:inline-block;min-width:80px;height:13px;background:#2a2318;border-radius:2px;vertical-align:middle;}
+  #scr-gamemain .bar.open{background:#f3e8c8;color:#7a2420;font-weight:700;padding:0 8px;height:auto;}
+  #scr-gamemain .mail{background:rgba(230,221,197,.9);color:#2a2318;padding:18px 20px;border-radius:3px;line-height:1.8;position:relative;}
+  #scr-gamemain .mail-tag{display:inline-block;font-size:11px;color:#8a3a30;border:1px solid #8a3a30;padding:1px 7px;border-radius:3px;margin-bottom:8px;}
+  #scr-gamemain .val-order{list-style:none;margin:4px 0 14px;}
+  #scr-gamemain .val-order li{font-size:13px;padding:7px 10px;margin-bottom:5px;border-radius:4px;background:rgba(38,32,24,.8);color:#b7ab93;border:1px solid transparent;}
+  #scr-gamemain .val-order li::before{content:"\25A2 ";}
+  #scr-gamemain .val-order li.now{color:#f0d9a0;border-color:rgba(240,217,160,.5);background:rgba(60,50,30,.5);}
+  #scr-gamemain .val-order li.now::before{content:"\25B6 ";}
+  #scr-gamemain .val-order li.done{color:#9fd09f;text-decoration:line-through;}
+  #scr-gamemain .val-order li.done::before{content:"\2611 ";}
+  #scr-gamemain .row{display:flex;gap:8px;}
+  #scr-gamemain .row input{flex:1;min-width:0;height:44px;font-family:'Noto Sans KR',sans-serif;font-size:16px;color:#1b1814;background:#ded7c6;border:1px solid rgba(0,0,0,.3);border-radius:4px;padding:10px 12px;}
+  #scr-gamemain .row input:focus{outline:none;box-shadow:0 0 0 2px rgba(192,86,78,.6);}
+  #scr-gamemain .case-btn{font-family:'Noto Sans KR',sans-serif;font-size:15px;font-weight:500;color:#1a1715;background:#c8c2b4;border:none;padding:10px 16px;min-height:44px;border-radius:4px;cursor:pointer;}
+  #scr-gamemain .case-btn:hover{background:#e4ddcc;}
+  #scr-gamemain .msg{margin-top:10px;font-size:13px;line-height:1.6;min-height:18px;}
+  #scr-gamemain .msg.ok{color:#9fd09f;} #scr-gamemain .msg.bad{color:#e8a0a0;}
+  #scr-gamemain .hint{margin-top:12px;font-size:12px;color:#8a8172;line-height:1.6;}
+  #scr-gamemain .epi-btn{margin-top:12px;width:100%;}
+  #scr-gamemain .top-ghost{background:rgba(40,34,26,.65);border:1px solid rgba(255,255,255,.16);color:#ddd5c6;font-size:13px;padding:7px 13px;border-radius:4px;cursor:pointer;flex:none;}
+  #scr-gamemain .top-ghost:hover{background:rgba(64,54,40,.92);}
+  @media (max-width:1000px){ #scr-gamemain .grid{grid-template-columns:1fr;} }
+
+  /* ===== 공용 오버레이: 수사 메모 / 가이드 (body에 append되므로 전역) ===== */
+  .modal{position:fixed;inset:0;z-index:50;background:rgba(5,4,3,.72);display:flex;align-items:center;justify-content:center;padding:24px;}
+  .book{background:rgba(16,13,10,0.98);color:#e8e2d6;width:min(860px,94vw);max-height:86vh;border:1px solid rgba(255,255,255,.14);
+    border-radius:6px;box-shadow:0 30px 70px rgba(0,0,0,.75);display:flex;flex-direction:column;overflow:hidden;}
+  .book header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,.12);}
+  .book header b{font-size:16px;color:#f0e8d6;}
+  .book .body{padding:16px 18px;overflow:auto;}
+  .book .ghost{background:rgba(40,34,26,.65);border:1px solid rgba(255,255,255,.16);color:#ddd5c6;padding:7px 14px;border-radius:4px;cursor:pointer;font-size:14px;}
+  .book .ghost:hover{background:rgba(64,54,40,.92);}
+  .memo-area{width:100%;min-height:300px;resize:vertical;font-family:'Noto Sans KR',sans-serif;font-size:15px;line-height:1.7;
+    color:#1b1814;background:#ded7c6;border:1px solid rgba(0,0,0,.3);border-radius:4px;padding:14px 16px;}
+  .memo-area::placeholder{color:#6f685a;}
+  .memo-area:focus{outline:none;box-shadow:0 0 0 2px rgba(192,86,78,.6);background:#e8e1d0;}
+  .tour{position:fixed;inset:0;z-index:60;background:rgba(5,4,3,.6);}
+  .tour-ring{position:absolute;border:2px solid #f0d9a0;border-radius:6px;box-shadow:0 0 18px rgba(240,217,160,.5);transition:all .2s ease;pointer-events:none;}
+  .tour-pop{position:absolute;width:300px;max-width:90vw;background:#1a1611;border:1px solid rgba(240,217,160,.45);border-radius:6px;padding:16px;color:#e8e2d6;box-shadow:0 18px 44px rgba(0,0,0,.65);}
+  .tour-pop.center{left:50%;top:50%;transform:translate(-50%,-50%);}
+  .tour-step{font-size:12px;color:#b7a98f;margin-bottom:6px;}
+  .tour-pop h4{font-size:16px;color:#f4efe6;margin-bottom:6px;}
+  .tour-text{font-size:14px;line-height:1.7;color:#d8d0c0;white-space:pre-line;}
+  .tour-nav{display:flex;justify-content:space-between;gap:10px;margin-top:14px;}
+  .tour-nav .ghost{background:rgba(40,34,26,.65);border:1px solid rgba(255,255,255,.16);color:#ddd5c6;padding:7px 13px;border-radius:4px;cursor:pointer;font-size:13px;}
+  .tour-nav .case-btn{font-family:'Noto Sans KR',sans-serif;font-size:14px;font-weight:500;color:#1a1715;background:#c8c2b4;border:none;padding:8px 15px;border-radius:4px;cursor:pointer;}
+  .guide-fab{position:fixed;right:18px;bottom:18px;z-index:40;background:rgba(28,24,20,.92);border:1px solid rgba(240,217,160,.45);
+    color:#f0d9a0;font-size:13px;padding:10px 15px;border-radius:30px;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.5);}
+  .guide-fab:hover{background:rgba(50,42,32,.95);}
+</style>
+</head>
+<body>
+
+<!-- ======================= 1) 시작 ======================= -->
+<section class="screen" id="scr-start">
+  <div class="card-stage">
+    <img src="img/individual/SHT.png" alt="Overwrite — KLOAD CTF 추리 웹 게임 · 이 작품은 허구이며, 의료사고와 상실을 다룹니다.">
+    <div class="start-actions">
+      <button class="worn-btn" id="start-new">처음부터 새로 시작</button>
+      <button class="worn-btn alt" id="start-continue">이어하기</button>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 2) 인물 소개 ======================= -->
+<section class="screen" id="scr-characters">
+  <button class="back-link" data-go="start">← 처음 화면</button>
+  <h1 class="page-title">인물 소개<small>CHARACTER FILES</small></h1>
+  <div class="viewer">
+    <div class="slide active"><img src="img/draft/yoonseojung.png" alt="윤서정 - 의료분쟁 조사관"></div>
+    <div class="slide"><img src="img/draft/kimdongsu.png" alt="김동수 - 사건 의뢰인"></div>
+    <div class="slide"><img src="img/draft/jungtaeho.png" alt="정태호 - 외과 교수"></div>
+    <div class="slide"><img src="img/draft/leedoyoon.png" alt="이도윤 - 외과 전공의"></div>
+    <button class="nav prev" aria-label="이전">‹</button>
+    <button class="nav next" aria-label="다음">›</button>
+  </div>
+  <div class="tabs">
+    <button class="tab active">윤서정</button>
+    <button class="tab">김동수</button>
+    <button class="tab">정태호</button>
+    <button class="tab">이도윤</button>
+  </div>
+  <div class="flow-nav">
+    <button class="flow-btn ghost" data-go="start">← 처음 화면</button>
+    <button class="flow-btn" id="ch-next">이야기 시작 ▶</button>
+  </div>
+</section>
+
+<!-- ======================= 3) 프롤로그 ======================= -->
+<section class="screen" id="scr-prologue">
+  <button class="back-link" data-go="characters">← 인물 소개</button>
+  <main class="narration">
+    <div class="head"><span class="dot"></span><span class="chapter">PROLOGUE</span></div>
+    <div class="textbox" id="textbox"></div>
+    <div class="footer">
+      <span class="progress" id="pro-progress"></span>
+      <div class="controls">
+        <button class="btn ghost" id="prevBtn">이전</button>
+        <button class="btn" id="nextBtn">다음</button>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- ======================= 4) 서류 모순 찾기 ======================= -->
+<section class="screen" id="scr-finddiff">
+  <button class="back-link" data-go="prologue">← 프롤로그</button>
+  <div class="wrap">
+    <div class="head">
+      <h1>서류 모순 찾기<span class="cap" style="display:block">PROLOGUE · DOCUMENT COMPARISON</span></h1>
+      <p>두 서류를 나란히 놓고, <b>각 서류에서 이상해 보이는 줄을 하나씩</b> 눌러 고르세요. 틀려도 이야기는 이어집니다.</p>
+    </div>
+    <div class="compare">
+      <aside class="victim">
+        <div class="polaroid"><span class="pin"></span>
+          <img src="victim.png" alt="피해자 김하린">
+          <span class="cap">김하린 (F/24)</span></div>
+        <div class="evi-note">· 등록번호 2024-xxxxxx<br><br>피해자 (사망 당시 24세, 고인)<br>— 김동수의 딸.<br>의문의 담낭 절제술 후 사망.</div>
+      </aside>
+      <div class="col" id="col2">
+        <div class="col-head"><span class="no">②</span>수술기록지 <span class="sub">(병원 교부본)</span></div>
+        <div class="paper mono"><span class="stamp">교부본</span><h3>수술기록지 — KLOAD대학교병원 외과</h3>
+        <table class="doc"><tr><td>환자</td><td><span class="mark" data-m="k07">김하린 (F/24) · 등록번호 2024-xxxxxx</span></td></tr>
+        <tr><td>수술일시</td><td><span class="mark" data-m="k08">2026-03-12 14:05 ~ 15:40</span></td></tr>
+        <tr><td>술식</td><td><span class="mark" data-m="k09">복강경 담낭절제술</span></td></tr>
+        <tr><td>집도의</td><td><span class="mark" data-m="k10">정태호 (외과 교수)</span></td></tr>
+        <tr><td>마취</td><td><span class="mark" data-m="k11">전신마취</span></td></tr></table>
+        <h4>수술 소견</h4><p><span class="mark" data-m="k12">담낭 유착 경미. 박리 후 담낭 절제 완료.</span><br><span class="mark" data-m="k13">출혈 없음. 특이사항 없음.</span><br><span class="mark" data-m="k14">수술 중 활력징후 안정적.</span></p>
+        <p class="meta"><span class="mark" data-m="k15">작성 2026-03-13 10:12 (수정됨)</span></p>
+        <div class="annot">서정의 수사 메모 — 실제 집도: <span class="bar" data-key="actual_surgeon"></span></div></div>
+      </div>
+      <div class="col" id="col3">
+        <div class="col-head"><span class="no">③</span>진료비 세부내역서</div>
+        <div class="paper mono"><span class="doc-tag">청구 명세</span><h3>진료비 세부 산정내역서 — KLOAD대학교병원 원무과</h3>
+        <p><span class="mark" data-m="k16">환자 김하린 · 입원 2026-03-12 ~ 03-13</span></p>
+        <table class="doc ledger"><tr><th>일자</th><th>항목</th></tr>
+        <tr><td><span class="mark" data-m="k17">03-12 14:00</span></td><td><span class="mark" data-m="k18">복강경 담낭절제술</span></td></tr>
+        <tr><td><span class="mark" data-m="k19">03-12 15:00</span></td><td><span class="mark" data-m="k20">적혈구농축액 2단위 (수혈)</span></td></tr>
+        <tr><td><span class="mark" data-m="k21">03-12 21:30</span></td><td><span class="mark" data-m="k22">응급 혈액검사</span></td></tr>
+        <tr><td><span class="mark" data-m="k23">03-13 01:40</span></td><td><span class="mark" data-m="k24">중환자실 이송</span></td></tr></table>
+        <p class="meta"><span class="mark" data-m="k25">※ 원무과 청구 시스템은 EMR과 별도로 운영됨</span></p></div>
+      </div>
+    </div>
+    <div class="pick">
+      <div class="slot-cell"><div class="slot-lab">② 수술기록지에서 고른 줄</div><div class="slot" id="s0">이 서류에서 이상한 줄 하나</div></div>
+      <div class="slot-cell"><div class="slot-lab">③ 진료비 세부내역서에서 고른 줄</div><div class="slot" id="s1">이 서류에서 이상한 줄 하나</div></div>
+    </div>
+    <div class="actions"><button id="judge" class="btn" disabled>이 두 줄이 맞지 않는다</button></div>
+    <div class="msg" id="pm"></div>
+    <div class="actions"><button id="fd-cont" class="btn" style="display:none">계속 ▶</button></div>
+  </div>
+</section>
+
+<!-- ======================= 5) 익명 우편 ======================= -->
+<section class="screen" id="scr-report">
+  <button class="back-link" data-go="finddiff">← 서류 비교</button>
+  <h1 class="page-title">익명 우편<small>ANONYMOUS MAIL · 2026-0417</small></h1>
+  <button class="envelope" id="envelope" aria-label="익명 우편 열기"><img src="img/individual/ms1.png" alt="봉인된 익명 우편"></button>
+  <p class="hint">봉투를 클릭하여 열어보기</p>
+  <div class="flow-nav"><button class="flow-btn" id="rp-cont">수사 파일 열기 ▶</button></div>
+  <div class="overlay" id="overlay">
+    <div class="letter">
+      <button class="close-btn" id="closeBtn" aria-label="닫기">✕</button>
+      <img src="img/individual/ms2.png" alt="익명 우편 내용">
+      <div class="letter-salutation">하린 양 아버님께.</div>
+      <div class="letter-body">이렇게 숨어서, 늦게야 글을 씁니다. 제 이름은 밝히지 못합니다. 용서를 바라지도 않습니다.
+
+따님이 받으신 수술기록은 따님이 떠나신 다음 날 아침에 다시 쓰였습니다. 거기 적힌 집도의 이름도, '특이사항 없음'이라는 한 줄도 사실이 아닙니다. 저는 그날 그 방에 있었습니다. 그래서 압니다.
+
+고치라는 지시는 위에서 내려왔습니다. 저는 따르면서도, 원래의 기록까지 지우지는 못했습니다. 병원 안 어딘가에 그날의 말들이 아직 남아 있습니다. 찾으려는 사람에게만 보일 겁니다.
+
+더 적지 못해 죄송합니다. 부디 원본을 찾아 주십시오.
+
+기록은 거짓말을 하지 않습니다. 고쳐 쓴 건 사람입니다.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 6) 사건 기록철 ======================= -->
+<section class="screen" id="scr-gamemain">
+  <button class="back-link" data-go="start">← 처음 화면</button>
+  <div class="shell" id="shell"></div>
+</section>
+
+<!-- 암호화된 스테이지 데이터 (기존 게임 자산 재사용) -->
+<script src="data.js?v=5"></script>
+<script>
+/* ============================================================ 공용 helper */
+const $ = (s,el)=> (el||document).querySelector(s);
+const $$ = (s,el)=> Array.from((el||document).querySelectorAll(s));
+
+/* ============================================================ 공용 암호 (SHA-256 / PBKDF2 / 키스트림) */
+const te = new TextEncoder(), td = new TextDecoder();
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const K256 = new Uint32Array([
+  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+const W256 = new Uint32Array(64);
+function sha256(msg){
+  const len=msg.length, padded=((len+9+63)>>6)<<6;
+  const buf=new Uint8Array(padded); buf.set(msg); buf[len]=0x80;
+  const dv=new DataView(buf.buffer);
+  dv.setUint32(padded-8,Math.floor(len/0x20000000)); dv.setUint32(padded-4,(len<<3)>>>0);
+  let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+  const w=W256;
+  for(let off=0;off<padded;off+=64){
+    for(let i=0;i<16;i++) w[i]=dv.getUint32(off+i*4);
+    for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];
+      const s0=((x>>>7)|(x<<25))^((x>>>18)|(x<<14))^(x>>>3);
+      const s1=((y>>>17)|(y<<15))^((y>>>19)|(y<<13))^(y>>>10);
+      w[i]=(w[i-16]+s0+w[i-7]+s1)|0;}
+    let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+    for(let i=0;i<64;i++){
+      const S1=((e>>>6)|(e<<26))^((e>>>11)|(e<<21))^((e>>>25)|(e<<7));
+      const t1=(h+S1+((e&f)^(~e&g))+K256[i]+w[i])|0;
+      const S0=((a>>>2)|(a<<30))^((a>>>13)|(a<<19))^((a>>>22)|(a<<10));
+      const t2=(S0+((a&b)^(a&c)^(b&c)))|0;
+      h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;}
+    h0=(h0+a)|0;h1=(h1+b)|0;h2=(h2+c)|0;h3=(h3+d)|0;h4=(h4+e)|0;h5=(h5+f)|0;h6=(h6+g)|0;h7=(h7+h)|0;
+  }
+  const out=new Uint8Array(32),o=new DataView(out.buffer);
+  [h0,h1,h2,h3,h4,h5,h6,h7].forEach((v,i)=>o.setUint32(i*4,v>>>0));
+  return out;
+}
+const cat=(...p)=>{const n=p.reduce((s,x)=>s+x.length,0),r=new Uint8Array(n);let o=0;p.forEach(x=>{r.set(x,o);o+=x.length;});return r;};
+const toHex=(b)=>Array.from(b).map(x=>x.toString(16).padStart(2,'0')).join('');
+function keystream(key,len){const out=new Uint8Array(len);for(let n=0,pos=0;pos<len;n++){const blk=sha256(cat(te.encode(key),new Uint8Array([n>>>24&255,n>>>16&255,n>>>8&255,n&255])));const take=Math.min(32,len-pos);out.set(blk.subarray(0,take),pos);pos+=take;}return out;}
+function decryptMsg(key,ctB64){const ct=unb64(ctB64),ks=keystream(key,ct.length),pt=new Uint8Array(ct.length);for(let i=0;i<ct.length;i++)pt[i]=ct[i]^ks[i];return td.decode(pt);}
+function hmacKey(key){ if(key.length>64) key=sha256(key); const k=new Uint8Array(64); k.set(key); return {i:k.map(b=>b^0x36), o:k.map(b=>b^0x5c)}; }
+const hmac=(hk,msg)=>sha256(cat(hk.o, sha256(cat(hk.i,msg))));
+function pbkdf2(pw,salt,iter,dkLen){
+  const hk=hmacKey(pw), out=new Uint8Array(dkLen);
+  for(let blk=1,pos=0;pos<dkLen;blk++){
+    let u=hmac(hk,cat(salt,new Uint8Array([blk>>>24,blk>>>16&255,blk>>>8&255,blk&255])));
+    const t=u.slice();
+    for(let i=1;i<iter;i++){ u=hmac(hk,u); for(let j=0;j<32;j++) t[j]^=u[j]; }
+    out.set(t.subarray(0,Math.min(32,dkLen-pos)),pos); pos+=32;
+  }
+  return out;
+}
+async function tryDecrypt(stage,value){
+  await new Promise(r=>setTimeout(r,10));
+  try{
+    const salt=unb64(stage.salt), iv=unb64(stage.iv), ct=unb64(stage.ct), tag=unb64(stage.tag);
+    const dk=pbkdf2(te.encode(value),salt,stage.iter,64);
+    const ek=dk.subarray(0,32), mk=dk.subarray(32);
+    const calc=hmac(hmacKey(mk),cat(iv,ct));
+    let diff=0; for(let i=0;i<32;i++) diff|=calc[i]^tag[i];
+    if(diff) return null;
+    const pt=new Uint8Array(ct.length);
+    for(let n=0,pos=0;pos<ct.length;n++,pos+=32){
+      const ks=sha256(cat(ek,iv,new Uint8Array([n>>>24,n>>>16&255,n>>>8&255,n&255])));
+      for(let j=0;j<32&&pos+j<ct.length;j++) pt[pos+j]=ct[pos+j]^ks[j];
+    }
+    return JSON.parse(td.decode(pt));
+  }catch(e){ return null; }
+}
+
+/* ============================================================ 화면 라우터 */
+const SCREENS=['start','characters','prologue','finddiff','report','gamemain'];
+const inited={};
+const isActive=(name)=>{ const el=document.getElementById('scr-'+name); return el && el.classList.contains('active'); };
+function showScreen(name){
+  SCREENS.forEach(s=>{ const el=document.getElementById('scr-'+s); if(el) el.classList.toggle('active', s===name); });
+  window.scrollTo(0,0);
+  if(!inited[name]){ inited[name]=true; const fn=INIT[name]; if(fn) fn(); }
+  if(name==='gamemain') requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));
+}
+/* 공용 data-go 버튼 */
+document.addEventListener('click',(e)=>{ const b=e.target.closest('[data-go]'); if(b){ showScreen(b.dataset.go); } });
+
+/* ============================================================ 1) 시작 */
+function initStart(){
+  $('#start-new').onclick=()=>{
+    const hasProgress = localStorage.getItem('overwrite_gamemain_v1') || localStorage.getItem('overwrite_finddiff_v1');
+    if(hasProgress && !confirm('저장된 진행이 모두 지워집니다. 처음부터 시작할까요?')) return;
+    try{
+      localStorage.removeItem('overwrite_gamemain_v1');
+      localStorage.removeItem('overwrite_finddiff_v1');
+      sessionStorage.setItem('ow_goto','characters');   // 새로고침 후 인물 소개부터
+    }catch(e){}
+    location.reload();   // 모든 진행/상태를 완전히 초기화
+  };
+  $('#start-continue').onclick=()=>showScreen('gamemain');
+}
+
+/* ============================================================ 2) 인물 소개 */
+function initCharacters(){
+  const root=$('#scr-characters');
+  const slides=$$('.slide',root), tabs=$$('.tab',root);
+  let idx=0;
+  function go(n){ slides[idx].classList.remove('active'); tabs[idx].classList.remove('active');
+    idx=(n+slides.length)%slides.length; slides[idx].classList.add('active'); tabs[idx].classList.add('active'); }
+  function move(d){ go(idx+d); }
+  tabs.forEach((t,k)=>t.onclick=()=>go(k));
+  $('.nav.prev',root).onclick=()=>move(-1);
+  $('.nav.next',root).onclick=()=>move(1);
+  $('#ch-next').onclick=()=>showScreen('prologue');
+  document.addEventListener('keydown',e=>{ if(!isActive('characters'))return; if(e.key==='ArrowLeft')move(-1); if(e.key==='ArrowRight')move(1); });
+}
+
+/* ============================================================ 3) 프롤로그 */
+function initPrologue(){
+  const script=[
+    "2026년 봄. 한 소녀가 수술실에서 돌아오지 못했다.",
+    "병원은 \"최선을 다했다\"고 했다. 기록도 그 말을 증명하는 듯했다.",
+    "하지만 기록은, 언제든 다시 쓰일 수 있다.",
+    "의료분쟁 조사관. 사건번호 2026-0417. 내 앞에 놓인 파일을 편다.",
+    "덮어쓰인 진실을 되돌리는 일 — 지금부터 그게 내 몫이다."
+  ];
+  let i=0;
+  const box=$('#textbox'), progress=$('#pro-progress'), prevBtn=$('#prevBtn'), nextBtn=$('#nextBtn');
+  function render(){
+    box.innerHTML='<span class="line">'+script[i]+'</span>';
+    progress.textContent=(i+1)+' / '+script.length;
+    prevBtn.disabled=(i===0);
+    nextBtn.textContent=(i===script.length-1)?'시작하기':'다음';
+  }
+  function next(){ if(i<script.length-1){ i++; render(); } else showScreen('finddiff'); }
+  function prev(){ if(i>0){ i--; render(); } }
+  prevBtn.onclick=prev; nextBtn.onclick=next;
+  document.addEventListener('keydown',e=>{ if(!isActive('prologue'))return; if(e.key==='ArrowRight'||e.key==='Enter')next(); if(e.key==='ArrowLeft')prev(); });
+  render();
+}
+
+/* ============================================================ 4) 서류 모순 찾기 */
+function initFindDiff(){
+  const JUDGE_HASH='a1ae2c8cf77c1c6a1cb1f1e7152de7bcb861a1b043101ba258b089f00d1abdd8';
+  const OK_MSG_CT='rHvkXmKeMWvXVn6zCTF071/kJpWkj29LdKqWclA5k7X4hlIhNjow5LpQX+xxy9EQNiX+XtFx5r2M/esSWuxrqoa/dMCIVIdZvZhtq+YaYLlmCI1SX32KtMqdSxW2cFeQmx2F/VmwUwGPX93/TstYox/JfXB3wXBo9rN4oEZi9Ok+d2GByiVh';
+  const CLUE_CT='Yh/KLgemU/OLKlnCeBrW71/I7Sr00nkyzMgOLiwe4sLHGJiwZpJEjZozyV5xws0QPQww+qEv1s8ZYPAIhmrXq5avdcW0VFklsNwWv4l6RNLLUwohJ2bhMZooKnqfCCuT1Lg=';
+  const SAVE='overwrite_finddiff_v1';
+  let picks=[null,null];
+  const slotOf=(id)=> $('#col2').querySelector('[data-m="'+id+'"]')?0:($('#col3').querySelector('[data-m="'+id+'"]')?1:-1);
+  try{ const r=JSON.parse(localStorage.getItem(SAVE)||'null'); if(r&&Array.isArray(r.picks)) r.picks.forEach(p=>{const s=slotOf(p.id); if(s>=0) picks[s]=p;}); }catch(e){}
+  function saveState(){ try{ localStorage.setItem(SAVE, JSON.stringify({picks:picks.filter(Boolean)})); }catch(e){} }
+  function hideMsg(){ const b=$('#pm'); b.className='msg'; b.innerHTML=''; }
+  function render(){
+    $$('#scr-finddiff .mark').forEach(m=>{ const s=slotOf(m.dataset.m); m.classList.toggle('sel', s>=0 && picks[s] && picks[s].id===m.dataset.m); });
+    [0,1].forEach(s=>{ const el=$('#s'+s); if(picks[s]){ el.textContent=picks[s].text; el.classList.add('full'); el.onclick=()=>{picks[s]=null; hideMsg(); saveState(); render();}; }
+      else { el.textContent='이 서류에서 이상한 줄 하나'; el.classList.remove('full'); el.onclick=null; } });
+    $('#judge').disabled = !(picks[0] && picks[1]);
+  }
+  $$('#scr-finddiff .mark').forEach(m=>{ m.onclick=()=>{ const id=m.dataset.m, s=slotOf(id); if(s<0) return; hideMsg();
+    if(picks[s] && picks[s].id===id) picks[s]=null; else picks[s]={id, text:m.textContent.trim()};
+    saveState(); render(); }; });
+  $('#judge').onclick=()=>{
+    const chosen=picks.filter(Boolean);
+    const ids=chosen.map(p=>p.id).sort().join(',');
+    const ok=chosen.length===2 && toHex(sha256(te.encode(ids)))===JUDGE_HASH;
+    const b=$('#pm'); b.className='msg show '+(ok?'ok':'bad');
+    if(ok){ b.innerHTML=decryptMsg(ids,OK_MSG_CT)+'<div class="clue">🕑 '+decryptMsg(ids,CLUE_CT)+'</div>'; }
+    else { b.textContent='아직 선명하지 않다. 하지만 어딘가 맞지 않는 줄이 있다는 건 알 수 있다.'; }
+    $('#fd-cont').style.display='inline-block';
+    b.scrollIntoView({behavior:'smooth', block:'nearest'});
+  };
+  $('#fd-cont').onclick=()=>showScreen('report');
+  render();
+}
+
+/* ============================================================ 5) 익명 우편 */
+function initReport(){
+  const overlay=$('#overlay'), envelope=$('#envelope'), closeBtn=$('#closeBtn');
+  const openMail=()=>overlay.classList.add('open');
+  const closeMail=()=>overlay.classList.remove('open');
+  envelope.addEventListener('click',openMail);
+  closeBtn.addEventListener('click',closeMail);
+  overlay.addEventListener('click',e=>{ if(e.target===overlay) closeMail(); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape' && isActive('report')) closeMail(); });
+  $('#rp-cont').onclick=()=>showScreen('gamemain');
+}
+
+/* ============================================================ 6) 사건 기록철 (메인 게임) */
+async function initGameMain(){
+  const SAVE='overwrite_gamemain_v1';
+  const STAGES = window.OVERWRITE_STAGES || [];
+  const ORDER=['s1','s2','s3','s4','s5'];
+  const VAL_LABEL={s1:'접속 코드',s2:'열람번호',s3:'user 플래그',s4:'봉인 관리번호',s5:'root 플래그'};
+  let S={ values:{}, view:{kind:'story'}, valDraft:'', notes:'', guideSeen:false };
+  let unlocked={}, view={kind:'story'};
+  function load(){ try{ const r=localStorage.getItem(SAVE); if(r) S=Object.assign(S,JSON.parse(r)); }catch(e){} }
+  function save(){ try{ localStorage.setItem(SAVE, JSON.stringify(S)); }catch(e){} }
+  const esc=(s)=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  const PRO_DOCS=[
+   {id:'p1',title:'① 조정 신청서',html:`<div class="paper mono"><span class="stamp filed">접수</span><h3>의료분쟁 조정 신청서 — 의료분쟁조사단</h3>
+<table class="doc"><tr><td>사건번호</td><td>2026-조정-0417</td></tr>
+<tr><td>신청인</td><td>김동수 (고 김하린의 부)</td></tr>
+<tr><td>피신청기관</td><td>KLOAD대학교병원 외과</td></tr>
+<tr><td>진료과목</td><td>외과 / 복강경 담낭절제술</td></tr></table>
+<h4>신청 취지</h4><p>고인은 2026-03-12 담낭절제술을 받았고 수술은 "문제없음"으로 설명받았으나, 같은 날 밤 상태가 악화되어 다음 날 새벽 사망함. 병원이 교부한 의무기록만으로는 사망 경위를 납득할 수 없어 사실관계 조사를 신청함.</p>
+<h4>신청인 진술</h4><p class="quote">"수술은 잘됐다고 했습니다. 그런데 왜 그날 밤 죽었는지는 아무도 말을 안 해요."</p></div>`},
+   {id:'p2',title:'② 수술기록지 (병원 교부본)',html:`<div class="paper mono"><span class="stamp">교부본</span><h3>수술기록지 — KLOAD대학교병원 외과</h3>
+<table class="doc"><tr><td>환자</td><td>김하린 (F/24) · 등록번호 2024-xxxxxx</td></tr>
+<tr><td>수술일시</td><td>2026-03-12 14:05 ~ 15:40</td></tr>
+<tr><td>술식</td><td>복강경 담낭절제술</td></tr>
+<tr><td>집도의</td><td>정태호 (외과 교수)</td></tr>
+<tr><td>마취</td><td>전신마취</td></tr></table>
+<h4>수술 소견</h4><p>담낭 유착 경미. 박리 후 담낭 절제 완료.<br>출혈 없음. 특이사항 없음.<br>수술 중 활력징후 안정적.</p>
+<p class="meta">작성 2026-03-13 10:12 (수정됨)</p>
+<div class="annot">서정의 수사 메모 — 실제 집도: <span class="bar" data-key="actual_surgeon"></span></div></div>`},
+   {id:'p3',title:'③ 진료비 세부내역서',html:`<div class="paper mono"><span class="doc-tag">청구 명세</span><h3>진료비 세부 산정내역서 — KLOAD대학교병원 원무과</h3>
+<p>환자 김하린 · 입원 2026-03-12 ~ 03-13</p>
+<table class="doc ledger"><tr><th>일자</th><th>항목</th></tr>
+<tr><td>03-12 14:00</td><td>복강경 담낭절제술</td></tr>
+<tr><td>03-12 15:00</td><td>적혈구농축액 2단위 (수혈)</td></tr>
+<tr><td>03-12 21:30</td><td>응급 혈액검사</td></tr>
+<tr><td>03-13 01:40</td><td>중환자실 이송</td></tr></table>
+<p class="meta">※ 원무과 청구 시스템은 EMR과 별도로 운영됨</p></div>`},
+  ];
+  const MAIL=`<div class="mail"><span class="mail-tag">발신 불명</span><br><br>하린 양 아버님께.<br><br>이렇게 숨어서, 늦게야 글을 씁니다. 제 이름은 밝히지 못합니다. 용서를 바라지도 않습니다.<br><br>따님이 받으신 수술기록은 따님이 떠나신 다음 날 아침에 다시 쓰였습니다.<br>거기 적힌 집도의 이름도, '특이사항 없음'이라는 한 줄도 사실이 아닙니다.<br>저는 그날 그 방에 있었습니다. 그래서 압니다.<br><br>고치라는 지시는 위에서 내려왔습니다. 저는 따르면서도, 원래의 기록까지 지우지는 못했습니다.<br>병원 안 어딘가에 그날의 말들이 아직 남아 있습니다. 찾으려는 사람에게만 보일 겁니다.<br><br>더 적지 못해 죄송합니다. 부디 원본을 찾아 주십시오.<br><br>기록은 거짓말을 하지 않습니다. 고쳐 쓴 건 사람입니다.</div>`;
+  const CH1_STORY=`<p>병원 홈페이지를 열었다. 메인 슬로건은 <i>"환자의 마음의 문을 먼저 두드리는 병원"</i>. 겉보기엔 평범한 소개와 공지뿐이다.</p>
+<p>다만 <b>전공의 모집 공고</b>만은 한 번 더 들여다볼 필요가 있다. 모집 일정과 함께 올라온 자료들을, 글자 그대로만 읽고 넘기지는 말자.</p>
+<p>들어가는 길은 분명 이 안에 있다. 아직 순서를 모를 뿐이다.</p>
+<a class="hospital-link" href="/hospital/" target="_blank" rel="noopener">KLOAD대학교병원 홈페이지 열기 ↗</a>`;
+
+  const has=(id)=>!!unlocked[id];
+  const count=()=>ORDER.filter(has).length;
+  function reveals(){ const r={}; ORDER.forEach(id=>{ if(has(id)&&unlocked[id].reveals) Object.assign(r,unlocked[id].reveals); }); return r; }
+  function allDocs(){
+    const d=PRO_DOCS.map(x=>({...x,group:'프롤로그 · 조정 신청서'}));
+    d.push({id:'p4',title:'④ 익명 우편',html:`<div class="paper">${MAIL}</div>`,group:'프롤로그 · 조정 신청서'});
+    ORDER.forEach(id=>{ if(has(id)) (unlocked[id].docs||[]).forEach(x=>d.push({...x,group:unlocked[id].title})); });
+    return d;
+  }
+  function currentTitle(){ const last=ORDER.filter(has).pop(); return last? unlocked[last].title : '1장 · 홈페이지 공지'; }
+  async function restore(){
+    unlocked={};
+    for(const st of STAGES){ const v=S.values[st.id]; if(v){ const p=await tryDecrypt(st,v); if(p) unlocked[st.id]=p; else delete S.values[st.id]; } }
+  }
+  function renderMid(docs){
+    if(view.kind==='doc'){ const d=docs.find(x=>x.id===view.id); return d? `<div class="doc-frame"><div class="doc-frame-tab">${d.title}</div>${d.html}</div>`:''; }
+    let html=`<div class="story"><h3>1장 · 홈페이지 공지</h3>${CH1_STORY}</div>`;
+    ORDER.forEach(id=>{ if(has(id)) html+=`<div class="story"><h3>${unlocked[id].title}</h3>${unlocked[id].story||''}</div>`; });
+    return html;
+  }
+  function paintBars(){ const rv=reveals(); $$('#mid .bar').forEach(b=>{ const t=rv[b.dataset.key]; if(t){ b.textContent=t; b.classList.add('open'); } }); }
+  function syncMidHeight(){ const mid=$('#mid'); if(!mid) return;
+    const top=mid.getBoundingClientRect().top; const gap=40;   // 화면 하단 근처(빨간선)까지 내려오게
+    mid.style.height=Math.max(320, Math.round(window.innerHeight-top-gap))+'px'; }
+  window.addEventListener('resize', ()=>{ if($('#mid')) syncMidHeight(); });
+
+  function render(){
+    const docs=allDocs(); const n=count(); const filled=1+n;
+    const groups={}; docs.forEach(d=>{ (groups[d.group]=groups[d.group]||[]).push(d); });
+    const nextLocked=ORDER.find(id=>!has(id));
+    const left=`<h3>사건 기록철</h3>
+      <button class="file ${view.kind==='story'?'active':''}" data-story="1">▸ 현재 장 이야기</button>
+      ${Object.entries(groups).map(([g,list])=>`<div class="chap">${g}</div>`+list.map(d=>`<button class="file ${view.kind==='doc'&&view.id===d.id?'active':''}" data-doc="${d.id}">${d.title}</button>`).join('')).join('')}
+      ${nextLocked?`<div class="chap">${'▇'.repeat(6)}</div><button class="file sealed" disabled>▇▇▇▇▇▇▇ (봉인)</button>`:''}`;
+    const vlabels=[['s1','접속 코드'],['s2','열람번호'],['s3','user 플래그'],['s4','봉인 관리번호'],['s5','root 플래그']];
+    const nextStage=ORDER.find(id=>!has(id));
+    const right=`<h3>단서 값 입력</h3>
+      <ol class="val-order">${vlabels.map(([id,t])=>`<li class="${has(id)?'done':(id===nextStage?'now':'')}">${t}</li>`).join('')}</ol>
+      <div class="row"><input id="val" autocomplete="off" spellcheck="false" placeholder="찾은 값을 입력" value="${esc(S.valDraft||'')}"><button id="valb" class="case-btn">입력</button></div>
+      <div class="msg" id="valm"></div>
+      ${has('s5')?'<button id="epi" class="case-btn epi-btn">조사 보고서 제출 ▶</button>':''}
+      <p class="hint">찾은 값을 순서대로 넣으면 봉인된 사건 파일이 하나씩 열립니다. (CTF 풀이와 무관 — 숨은 이야기를 보기 위한 입력)</p>`;
+    $('#shell').innerHTML=`
+      <div class="top"><h2>${currentTitle()}</h2>
+        <div class="progress" title="사건 진행도">${Array.from({length:6},(_,i)=>`<i class="${i<filled?'on':''}"></i>`).join('')}</div>
+        <button id="memo" class="top-ghost">📝 수사 메모</button></div>
+      <div class="grid">
+        <div class="panel binder">${left}</div>
+        <div class="panel mid" id="mid">${renderMid(docs)}</div>
+        <div class="panel" id="rightp">${right}</div>
+      </div>
+      <button id="guide-fab" class="guide-fab" title="시작 가이드 다시 보기">📌 가이드 다시보기</button>`;
+    $$('[data-doc]').forEach(b=> b.onclick=()=>{ view={kind:'doc',id:b.dataset.doc}; S.view=view; save(); render(); });
+    $$('[data-story]').forEach(b=> b.onclick=()=>{ view={kind:'story'}; S.view=view; save(); render(); });
+    const vb=$('#valb'); if(vb) vb.onclick=()=>submit();
+    const vi=$('#val'); if(vi){ vi.oninput=e=>{ S.valDraft=e.target.value; save(); }; vi.onkeydown=e=>{ if(e.key==='Enter') submit(); }; }
+    const ep=$('#epi'); if(ep) ep.onclick=viewEpilogue;
+    const mb=$('#memo'); if(mb) mb.onclick=openMemo;
+    const gf=$('#guide-fab'); if(gf) gf.onclick=startGuideTour;
+    paintBars();
+    requestAnimationFrame(syncMidHeight);
+  }
+
+  async function submit(){
+    const input=$('#val'), msg=$('#valm');
+    msg.className='msg'; msg.textContent='확인 중...';
+    const next=ORDER.find(id=>!has(id));
+    if(!next){ msg.className='msg ok'; msg.textContent='모든 값을 이미 확인했다.'; return; }
+    const raw=input.value.trim();
+    if(!raw){ msg.className='msg bad'; msg.textContent='값을 입력해.'; return; }
+    const isFlag=(next==='s3'||next==='s5');
+    if(isFlag && /^FLAG\{[\s\S]*\}$/i.test(raw)){ msg.className='msg bad'; msg.textContent=`FLAG{ } 없이 안쪽 값만 입력하세요. (지금은 '${VAL_LABEL[next]}' 차례)`; return; }
+    const value=isFlag?`FLAG{${raw}}`:raw;
+    const st=STAGES.find(x=>x.id===next);
+    const p=st? await tryDecrypt(st,value):null;
+    if(!p){ msg.className='msg bad'; msg.textContent=`일치하지 않는다. 서버에서 직접 확인한 값만 열린다. (지금은 '${VAL_LABEL[next]}' 차례)`; return; }
+    S.values[next]=value; unlocked[next]=p; S.valDraft=''; save();
+    view={kind:'story'}; S.view=view; save();
+    render();
+    const m2=$('#valm'); if(m2){ m2.className='msg ok'; m2.textContent='확인됐다. 다음 단서가 열렸다.'; }
+  }
+
+  function viewEpilogue(){
+    $('#shell').innerHTML=`<div class="top"><h2>조사 보고서</h2></div>
+      <div class="panel" style="max-width:760px;margin:0 auto">
+        <div class="story">
+          <p class="meta">사건번호 2026-조정-0417 · 작성 윤서정</p>
+          <p>보고서를 쓴다. 원본의 존재와 보관 위치를 특정하는 데까지만 적는다. 원본 자체는 검찰이 병원에서 정식 압수수색으로 확보할 것이다.</p>
+          <p>정태호와 최진우는 실형을 받았다. 이도윤도 자격정지를 피하지 못했다 — 다만 그 경고글이, 처분 사유에 정상참작으로 함께 적혔다.</p>
+          <div class="mail">저도 그 방에 있었습니다.<br>그날 제가 더 크게 말했어야 했습니다.<br>제 계정만 일부러 비밀번호를 바꾸지 않았습니다.<br>고맙습니다.</div>
+          <p style="margin-top:16px;color:#b7a98f">KLOAD · 태형 · 준혁 · 우진 · 환주<br><span style="font-size:12px">이 작품은 허구이며, 의료사고와 상실을 다룹니다. 등장하는 인물·병원·기관·사건은 모두 가상입니다.</span></p>
+        </div>
+        <div style="text-align:right;margin-top:14px"><button class="case-btn" id="back">수사 파일로 돌아가기</button></div>
+      </div>`;
+    $('#back').onclick=render;
+  }
+
+  function openMemo(){
+    const el=document.createElement('div'); el.className='modal';
+    el.innerHTML=`<div class="book"><header><b>🗒️ 수사 메모</b><button id="mx" class="ghost">닫기</button></header>
+      <div class="body"><textarea id="memoArea" class="memo-area" placeholder="찾은 것, 의심 가는 것을 적어 두자.">${esc(S.notes||'')}</textarea></div></div>`;
+    document.body.appendChild(el);
+    const ta=$('#memoArea',el); ta.focus();
+    ta.oninput=e=>{ S.notes=e.target.value; save(); };
+    const close=()=>el.remove();
+    $('#mx',el).onclick=close;
+    el.onclick=e=>{ if(e.target===el) close(); };
+    document.addEventListener('keydown', function esc2(ev){ if(ev.key==='Escape'){ close(); document.removeEventListener('keydown',esc2); } });
+  }
+
+  function startGuideTour(){
+    const steps=[
+      { title:'수사 책상', text:'이 화면이 당신의 수사 책상입니다. 주요 버튼을 하나씩 짚어드릴게요.' },
+      { sel:'#memo', title:'🗒️ 수사 메모', text:'찾은 것·의심 가는 것을 적어 두는 메모장을 엽니다.' },
+      { sel:'.hospital-link', title:'병원 홈페이지 열기', text:'공격 대상인 병원 홈을 새 탭으로 엽니다. 여기서 사건이 시작됩니다.' },
+      { sel:'#val', title:'단서 값 입력', text:'찾은 값을 순서대로 넣습니다:\n접속 코드 → 열람번호 → user 플래그 → 봉인 관리번호 → root 플래그.\n맞을 때마다 봉인된 사건 파일이 하나씩 열립니다.' },
+      { title:'기억하세요', text:'값을 맞게 넣을 때마다 봉인된 사건 파일이 하나씩 열립니다.\n이 입력은 문제 풀이(CTF)와는 무관합니다 — 플래그만 찾으면 공략은 끝나고, 입력은 숨은 이야기를 끝까지 보기 위한 것입니다.' },
+    ].filter(s=>!s.sel || document.querySelector(s.sel));
+    if(!steps.length) return;
+    let i=0;
+    const el=document.createElement('div'); el.className='tour';
+    el.innerHTML=`<div class="tour-ring"></div>
+      <div class="tour-pop"><div class="tour-step"></div><h4></h4><p class="tour-text"></p>
+      <div class="tour-nav"><button class="ghost" id="tskip">건너뛰기</button><button class="case-btn" id="tnext"></button></div></div>`;
+    document.body.appendChild(el);
+    const ring=$('.tour-ring',el), pop=$('.tour-pop',el);
+    const render2=()=>{
+      const s=steps[i];
+      $('.tour-step',el).textContent=`${i+1} / ${steps.length}`;
+      $('h4',el).textContent=s.title;
+      $('.tour-text',el).textContent=s.text;
+      $('#tnext',el).textContent=(i===steps.length-1)?'시작 ▶':'다음 ▶';
+      const t=s.sel && document.querySelector(s.sel);
+      if(t){
+        t.scrollIntoView({block:'nearest'});
+        const r=t.getBoundingClientRect(), p=6;
+        ring.style.display=''; ring.style.left=(r.left-p)+'px'; ring.style.top=(r.top-p)+'px';
+        ring.style.width=(r.width+p*2)+'px'; ring.style.height=(r.height+p*2)+'px';
+        pop.classList.remove('center');
+        const pw=pop.offsetWidth||300, ph=pop.offsetHeight||150;
+        const left=Math.min(Math.max(12,r.left), window.innerWidth-pw-12);
+        let top=r.bottom+14;
+        if(top+ph>window.innerHeight-12) top=r.top-ph-14;
+        if(top<12) top=12;
+        pop.style.left=left+'px'; pop.style.top=top+'px';
+      } else { ring.style.display='none'; pop.style.left=''; pop.style.top=''; pop.classList.add('center'); }
+    };
+    const onResize=()=>render2();
+    const close=()=>{ el.remove(); window.removeEventListener('resize',onResize); };
+    $('#tnext',el).onclick=()=>{ if(i>=steps.length-1) return close(); i++; render2(); };
+    $('#tskip',el).onclick=close;
+    window.addEventListener('resize',onResize);
+    render2();
+  }
+
+  if(!STAGES.length){ $('#shell').innerHTML='<div class="top"><h2>데이터를 불러오지 못했습니다</h2></div><p style="padding:20px">data.js 를 찾을 수 없습니다. 로컬 서버(예: <code>python -m http.server</code>)로 열어주세요.</p>'; return; }
+  load();
+  if(S.view) view=S.view;
+  await restore();
+  render();
+  if(!S.guideSeen){ S.guideSeen=true; save(); requestAnimationFrame(startGuideTour); }
+}
+
+/* ============================================================ 부팅 */
+const INIT={ start:initStart, characters:initCharacters, prologue:initPrologue, finddiff:initFindDiff, report:initReport, gamemain:initGameMain };
+let bootScreen='start';
+try{ const g=sessionStorage.getItem('ow_goto'); if(g){ bootScreen=g; sessionStorage.removeItem('ow_goto'); } }catch(e){}
+showScreen(bootScreen);
+</script>
+</body>
+</html>
